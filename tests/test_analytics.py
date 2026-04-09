@@ -72,9 +72,7 @@ class TestSummary:
                 {**SALE_DATA, "order_id": "ORD-002", "marketplace": "wildberries"},
             ],
         )
-        resp = client.get(
-            "/analytics/summary", params={**PERIOD, "group_by": "marketplace"}
-        )
+        resp = client.get("/analytics/summary", params={**PERIOD, "group_by": "marketplace"})
         groups = resp.json()["groups"]
         assert len(groups) == 2
 
@@ -103,9 +101,7 @@ class TestSummary:
                 },
             ],
         )
-        resp = client.get(
-            "/analytics/summary", params={**PERIOD, "marketplace": "ozon"}
-        )
+        resp = client.get("/analytics/summary", params={**PERIOD, "marketplace": "ozon"})
         m = resp.json()["overall"]
         assert m["total_revenue"] == 1350.0  # only ozon
 
@@ -155,9 +151,7 @@ class TestTopProducts:
                 },
             ],
         )
-        resp = client.get(
-            "/analytics/top-products", params={**PERIOD, "sort_by": "quantity"}
-        )
+        resp = client.get("/analytics/top-products", params={**PERIOD, "sort_by": "quantity"})
         products = resp.json()["products"]
         assert products[0]["product_name"] == "A"
 
@@ -182,9 +176,7 @@ class TestTopProducts:
                 },
             ],
         )
-        resp = client.get(
-            "/analytics/top-products", params={**PERIOD, "sort_by": "profit"}
-        )
+        resp = client.get("/analytics/top-products", params={**PERIOD, "sort_by": "profit"})
         products = resp.json()["products"]
         assert products[0]["product_name"] == "A"
 

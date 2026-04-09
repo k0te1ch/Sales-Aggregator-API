@@ -5,8 +5,15 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models.analytics import (CsvUploadResult, GroupBy, GroupedSummary, SortBy, SummaryMetrics,
-    SummaryResponse, TopProductsResponse)
+from models.analytics import (
+    CsvUploadResult,
+    GroupBy,
+    GroupedSummary,
+    SortBy,
+    SummaryMetrics,
+    SummaryResponse,
+    TopProductsResponse,
+)
 from models.sale import Marketplace
 from services.aggregation import get_summary, get_top_products
 from services.csv_import import CsvParseError, import_sales_from_csv
@@ -27,7 +34,7 @@ router = APIRouter(prefix="/analytics", tags=["Analytics"])
         "| `total_cost` | sum(cost_price * quantity) для delivered |\n"
         "| `gross_profit` | revenue - cost |\n"
         "| `margin_percent` | (profit / revenue) * 100 |\n"
-        "| `total_orders` | count(unique order_id) для delivered |\n"
+        "| `total_orders` | count(unique order_id) |\n"
         "| `avg_order_value` | revenue / total_orders |\n"
         "| `return_rate` | returned / (delivered + returned) * 100 |\n\n"
         "Опциональная группировка: `marketplace`, `date`, `status`"
@@ -38,9 +45,7 @@ def summary(
     date_from: date = Query(
         ..., description="Начало периода (YYYY-MM-DD)", examples=["2025-03-01"]
     ),
-    date_to: date = Query(
-        ..., description="Конец периода (YYYY-MM-DD)", examples=["2025-03-31"]
-    ),
+    date_to: date = Query(..., description="Конец периода (YYYY-MM-DD)", examples=["2025-03-31"]),
     marketplace: Marketplace | None = Query(
         None, description="Фильтр по маркетплейсу", examples=["ozon"]
     ),
@@ -59,7 +64,9 @@ def summary(
         group_by,
     )
     result = get_summary(
-        db, date_from, date_to,
+        db,
+        date_from,
+        date_to,
         marketplace.value if marketplace else None,
         group_by.value if group_by else None,
     )
@@ -93,9 +100,7 @@ async def summary_usd(
     date_from: date = Query(
         ..., description="Начало периода (YYYY-MM-DD)", examples=["2025-03-01"]
     ),
-    date_to: date = Query(
-        ..., description="Конец периода (YYYY-MM-DD)", examples=["2025-03-31"]
-    ),
+    date_to: date = Query(..., description="Конец периода (YYYY-MM-DD)", examples=["2025-03-31"]),
     marketplace: Marketplace | None = Query(None, description="Фильтр по маркетплейсу"),
     group_by: GroupBy | None = Query(
         None,
@@ -113,25 +118,28 @@ async def summary_usd(
         ) from exc
 
     result = get_summary(
-        db, date_from, date_to,
+        db,
+        date_from,
+        date_to,
         marketplace.value if marketplace else None,
         group_by.value if group_by else None,
     )
 
     def convert(metrics: SummaryMetrics) -> SummaryMetrics:
-        return metrics.model_copy(update={
-            "total_revenue": round(metrics.total_revenue / rate, 2),
-            "total_cost": round(metrics.total_cost / rate, 2),
-            "gross_profit": round(metrics.gross_profit / rate, 2),
-            "avg_order_value": round(metrics.avg_order_value / rate, 2),
-        })
+        return metrics.model_copy(
+            update={
+                "total_revenue": round(metrics.total_revenue / rate, 2),
+                "total_cost": round(metrics.total_cost / rate, 2),
+                "gross_profit": round(metrics.gross_profit / rate, 2),
+                "avg_order_value": round(metrics.avg_order_value / rate, 2),
+            }
+        )
 
     if result.get("overall"):
         result["overall"] = convert(result["overall"])
     if result.get("groups"):
         result["groups"] = [
-            GroupedSummary(group=g.group, metrics=convert(g.metrics))
-            for g in result["groups"]
+            GroupedSummary(group=g.group, metrics=convert(g.metrics)) for g in result["groups"]
         ]
 
     logger.info("GET /analytics/summary-usd - rate={} RUB/USD", rate)
@@ -153,9 +161,7 @@ def top_products(
     date_from: date = Query(
         ..., description="Начало периода (YYYY-MM-DD)", examples=["2025-03-01"]
     ),
-    date_to: date = Query(
-        ..., description="Конец периода (YYYY-MM-DD)", examples=["2025-03-31"]
-    ),
+    date_to: date = Query(..., description="Конец периода (YYYY-MM-DD)", examples=["2025-03-31"]),
     sort_by: SortBy = Query(
         SortBy.revenue,
         description="Сортировка: `revenue` | `quantity` | `profit`",

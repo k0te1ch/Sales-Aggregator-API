@@ -73,15 +73,15 @@ Swagger UI: <http://127.0.0.1:8000/docs>
 
 ## API эндпоинты
 
-| Метод | Путь                      | Описание                                 |
-| ----- | ------------------------- | ---------------------------------------- |
-| GET   | `/`                       | Health check                             |
-| POST  | `/sales`                  | Добавить продажи (batch)                 |
-| GET   | `/sales`                  | Список продаж с фильтрацией и пагинацией |
-| GET   | `/analytics/summary`      | Агрегированные метрики за период         |
-| GET   | `/analytics/summary-usd`  | Метрики в USD по курсу ЦБ РФ             |
-| GET   | `/analytics/top-products` | Топ продуктов за период                  |
-| POST  | `/analytics/upload-csv`   | Загрузка продаж из CSV-файла             |
+| Метод | Путь                         | Описание                                 |
+| ----- | -------------------------    | ---------------------------------------- |
+| GET   | `/` / `/health` / `/healthz` | Health check (три алиаса)                |
+| POST  | `/sales`                     | Добавить продажи (batch)                 |
+| GET   | `/sales`                     | Список продаж с фильтрацией и пагинацией |
+| GET   | `/analytics/summary`         | Агрегированные метрики за период         |
+| GET   | `/analytics/summary-usd`     | Метрики в USD по курсу ЦБ РФ             |
+| GET   | `/analytics/top-products`    | Топ продуктов за период                  |
+| POST  | `/analytics/upload-csv`      | Загрузка продаж из CSV-файла             |
 
 ### POST /sales
 
@@ -112,7 +112,7 @@ Query-параметры (все опциональные): `marketplace`, `stat
 - `total_cost` - себестоимость (delivered)
 - `gross_profit` - revenue - cost
 - `margin_percent` - (profit / revenue) \* 100
-- `total_orders` - уникальные delivered-заказы
+- `total_orders` - количество уникальных order_id
 - `avg_order_value` - средний чек
 - `return_rate` - доля возвратов (%)
 
@@ -226,4 +226,15 @@ poetry run pytest tests/ -v
 
 Тесты используют `dependency_overrides` FastAPI - не требуют внешних сервисов
 
-Мок для currency API - `unittest.mock.AsyncMock` патчит `get_usd_rate`, чтобы тесты не зависели от доступности ЦБ РФ
+Мок для currency API - `unittest.mock.AsyncMock` патчит `get_usd_rate`, чтобы тесты не зависели от доступности ЦБ РФ. Отдельно есть тесты на полную цепочку через мок `httpx.AsyncClient` - проверяется, что при `ConnectError` / `HTTPStatusError` эндпоинт `/analytics/summary-usd` отдаёт **503**
+
+## Линтер
+
+В проекте настроен **ruff** (конфиг в `pyproject.toml`):
+
+```bash
+poetry run ruff check .       # проверка
+poetry run ruff format .      # автоформатирование
+```
+
+Включены правила: `E`, `W`, `F`, `I` (isort), `B` (bugbear), `UP` (pyupgrade), `SIM` (simplify)

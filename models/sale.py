@@ -1,10 +1,10 @@
 from datetime import date
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, field_validator
 
 
-class Marketplace(str, Enum):
+class Marketplace(StrEnum):
     """Поддерживаемые маркетплейсы"""
 
     ozon = "ozon"
@@ -12,7 +12,7 @@ class Marketplace(str, Enum):
     yandex_market = "yandex_market"
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     """Статус заказа"""
 
     delivered = "delivered"
@@ -109,20 +109,14 @@ class SalesBatchResult(BaseModel):
 class PaginatedSales(BaseModel):
     """Постраничный список продаж"""
 
-    items: list[SaleResponse] = Field(
-        ..., description="Список продаж на текущей странице"
-    )
+    items: list[SaleResponse] = Field(..., description="Список продаж на текущей странице")
     total: int = Field(
         ...,
         json_schema_extra={"examples": [42]},
         description="Общее количество записей",
     )
-    page: int = Field(
-        ..., json_schema_extra={"examples": [1]}, description="Текущая страница"
-    )
-    page_size: int = Field(
-        ..., json_schema_extra={"examples": [20]}, description="Размер страницы"
-    )
+    page: int = Field(..., json_schema_extra={"examples": [1]}, description="Текущая страница")
+    page_size: int = Field(..., json_schema_extra={"examples": [20]}, description="Размер страницы")
     pages: int = Field(
         ..., json_schema_extra={"examples": [3]}, description="Общее количество страниц"
     )

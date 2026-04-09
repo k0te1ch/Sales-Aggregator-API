@@ -1,18 +1,45 @@
-FROM python:3.12-slim
+# syntax=docker/dockerfile:1.6
+
+# ──────────────────────────────────────────────────────────────────────────
+# Stage 1: builder
+# ──────────────────────────────────────────────────────────────────────────
+# Ставим Poetry и все зависимости в системный Python, без venv
+FROM python:3.12-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    POETRY_VERSION=2.3.3 \
+    POETRY_NO_INTERACTION=1 \
+    POETRY_VIRTUALENVS_CREATE=false
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir poetry
+RUN pip install --no-cache-dir "poetry==${POETRY_VERSION}"
 
-COPY pyproject.toml poetry.lock /app/
-RUN poetry config virtualenvs.create false && \
-    poetry install --no-interaction --no-ansi --no-directory
+COPY pyproject.toml poetry.lock ./
 
+# Только runtime-зависимости, без dev-группы
+RUN poetry install --only main --no-root --no-interaction --no-ansi
+
+# ──────────────────────────────────────────────────────────────────────────
+# Stage 2: runtime
+# ──────────────────────────────────────────────────────────────────────────
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Копируем системные зависимости из builder
+COPY --from=builder /usr/local/lib/python3.12 /usr/local/lib/python3.12
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Копируем исходники приложения
 COPY . /app
 
-# Создаём non-root пользователя и каталоги для volumes с правильным владельцем
-# ВАЖНО: mkdir + chown должны выполняться ПОСЛЕ useradd, иначе named volumes
-# при первом монтировании скопируют права root и writes будут падать с EACCES
+# Non-root пользователь + каталоги для volumes
 RUN useradd -m -u 1000 app && \
     mkdir -p /app/logs /app/data && \
     chown -R app:app /app

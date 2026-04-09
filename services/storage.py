@@ -25,9 +25,7 @@ def add_sales(db: Session, sales: list[SaleCreate]) -> AddSalesResult:
     incoming_ids = [s.order_id for s in sales]
     existing = {
         row.order_id
-        for row in db.query(SaleRow.order_id)
-        .filter(SaleRow.order_id.in_(incoming_ids))
-        .all()
+        for row in db.query(SaleRow.order_id).filter(SaleRow.order_id.in_(incoming_ids)).all()
     }
 
     duplicates: list[str] = []
@@ -56,9 +54,7 @@ def add_sales(db: Session, sales: list[SaleCreate]) -> AddSalesResult:
         db.add_all(rows)
         db.commit()
 
-    logger.info(
-        "Inserted {} sale(s), skipped {} duplicate(s)", len(rows), len(duplicates)
-    )
+    logger.info("Inserted {} sale(s), skipped {} duplicate(s)", len(rows), len(duplicates))
     return AddSalesResult(added=len(rows), duplicates=duplicates)
 
 
@@ -123,9 +119,7 @@ def get_paginated_sales(
 
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
 
-    page_stmt = (
-        base.order_by(SaleRow.id).limit(page_size).offset((page - 1) * page_size)
-    )
+    page_stmt = base.order_by(SaleRow.id).limit(page_size).offset((page - 1) * page_size)
     items = list(db.scalars(page_stmt).all())
     return items, total
 

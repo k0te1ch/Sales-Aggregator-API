@@ -1,16 +1,19 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
-from enum import Enum
 
 
-class GroupBy(str, Enum):
+class GroupBy(StrEnum):
     """Поддерживаемые поля для группировки метрик"""
+
     marketplace = "marketplace"
     date = "date"
     status = "status"
 
 
-class SortBy(str, Enum):
+class SortBy(StrEnum):
     """Поддерживаемые поля для сортировки топ-продуктов"""
+
     revenue = "revenue"
     quantity = "quantity"
     profit = "profit"
@@ -42,7 +45,7 @@ class SummaryMetrics(BaseModel):
     total_orders: int = Field(
         ...,
         json_schema_extra={"examples": [18]},
-        description="Количество уникальных delivered-заказов",
+        description="Количество уникальных order_id",
     )
     avg_order_value: float = Field(
         ...,
@@ -114,8 +117,6 @@ class CsvUploadResult(BaseModel):
     )
     errors: list[str] = Field(
         ...,
-        json_schema_extra={
-            "examples": [["Строка 5: marketplace - недопустимое значение"]]
-        },
+        json_schema_extra={"examples": [["Строка 5: marketplace - недопустимое значение"]]},
         description="Список ошибок с номерами строк",
     )

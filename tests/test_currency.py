@@ -1,7 +1,8 @@
 """Тесты сервиса валют и эндпоинта /analytics/summary-usd"""
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,6 +69,44 @@ class TestSummaryUsd:
         assert resp.status_code == 503
         assert "ЦБ РФ" in resp.json()["detail"]
 
+    def test_cbr_network_error_returns_503(self):
+        """Полная цепочка: httpx кидает сетевую ошибку → сервис → endpoint отдаёт 503.
+
+        В отличие от test_cbr_unavailable_returns_503, здесь мокается не
+        get_usd_rate, а httpx.AsyncClient - проверяем, что реальный
+        сервисный код ловит httpx-исключения и пробрасывает их наружу
+        """
+        fake_client = MagicMock()
+        fake_client.__aenter__ = AsyncMock(return_value=fake_client)
+        fake_client.__aexit__ = AsyncMock(return_value=False)
+        fake_client.get = AsyncMock(side_effect=httpx.ConnectError("CBR unreachable"))
+
+        with patch("services.currency.httpx.AsyncClient", return_value=fake_client):
+            resp = client.get("/analytics/summary-usd", params=PERIOD)
+
+        assert resp.status_code == 503
+        assert "ЦБ РФ" in resp.json()["detail"]
+
+    def test_cbr_http_error_returns_503(self):
+        """raise_for_status() кидает HTTPStatusError → endpoint отдаёт 503"""
+        fake_response = MagicMock()
+        fake_response.raise_for_status = MagicMock(
+            side_effect=httpx.HTTPStatusError(
+                "500 Server Error",
+                request=MagicMock(),
+                response=MagicMock(status_code=500),
+            )
+        )
+        fake_client = MagicMock()
+        fake_client.__aenter__ = AsyncMock(return_value=fake_client)
+        fake_client.__aexit__ = AsyncMock(return_value=False)
+        fake_client.get = AsyncMock(return_value=fake_response)
+
+        with patch("services.currency.httpx.AsyncClient", return_value=fake_client):
+            resp = client.get("/analytics/summary-usd", params=PERIOD)
+
+        assert resp.status_code == 503
+
     @patch(
         "routers.analytics.get_usd_rate",
         new_callable=AsyncMock,
@@ -81,9 +120,7 @@ class TestSummaryUsd:
                 {**SALE_DATA, "order_id": "ORD-002", "marketplace": "wildberries"},
             ],
         )
-        resp = client.get(
-            "/analytics/summary-usd", params={**PERIOD, "group_by": "marketplace"}
-        )
+        resp = client.get("/analytics/summary-usd", params={**PERIOD, "group_by": "marketplace"})
         assert resp.status_code == 200
         groups = resp.json()["groups"]
         assert len(groups) == 2

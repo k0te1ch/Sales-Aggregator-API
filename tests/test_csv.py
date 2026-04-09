@@ -29,9 +29,7 @@ class TestCsvUpload:
             "order_id,marketplace,product_name,quantity,price,cost_price,status,sold_at\n"
             "ORD-200,ozon,Widget,5,300,100,delivered,2025-03-05\n"
         )
-        client.post(
-            "/analytics/upload-csv", files={"file": ("t.csv", csv.encode(), "text/csv")}
-        )
+        client.post("/analytics/upload-csv", files={"file": ("t.csv", csv.encode(), "text/csv")})
         resp = client.get("/sales")
         items = resp.json()["items"]
         assert any(s["order_id"] == "ORD-200" for s in items)

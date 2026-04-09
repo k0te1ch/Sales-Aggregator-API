@@ -50,28 +50,60 @@ app.include_router(sales.router)
 app.include_router(analytics.router)
 
 
-@app.get(
-    "/",
-    tags=["Health"],
-    summary="Health check",
-    description="Возвращает статус сервиса. Используется для проверки доступности",
-    responses={
-        200: {
-            "content": {
-                "application/json": {
-                    "example": {
-                        "status": "ok",
-                        "service": "sales-aggregator",
-                        "version": "1.0.0",
-                    }
+_HEALTH_RESPONSE = {
+    200: {
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "ok",
+                    "service": "sales-aggregator",
+                    "version": "1.0.0",
                 }
             }
         }
-    },
-)
-def root():
+    }
+}
+
+
+def _health_payload() -> dict:
     return {
         "status": "ok",
         "service": "sales-aggregator",
         "version": settings.app_version,
     }
+
+
+@app.get(
+    "/",
+    tags=["Health"],
+    summary="Health check",
+    description=(
+        "Возвращает статус сервиса. Используется для проверки доступности. "
+        "Доступны также алиасы `/health` и `/healthz`"
+    ),
+    responses=_HEALTH_RESPONSE,
+)
+def root():
+    return _health_payload()
+
+
+@app.get(
+    "/health",
+    tags=["Health"],
+    summary="Health check (alias)",
+    description="Алиас `/` - привычный путь для Docker Compose / Kubernetes / load balancers",
+    responses=_HEALTH_RESPONSE,
+)
+def health():
+    return _health_payload()
+
+
+@app.get(
+    "/healthz",
+    tags=["Health"],
+    summary="Health check (k8s alias)",
+    description="Алиас `/` в стиле Kubernetes healthz",
+    responses=_HEALTH_RESPONSE,
+)
+def healthz():
+    return _health_payload()

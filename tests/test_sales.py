@@ -100,9 +100,7 @@ class TestGetSales:
                 {**SALE_DATA, "order_id": "ORD-002", "sold_at": "2025-03-20"},
             ],
         )
-        resp = client.get(
-            "/sales", params={"date_from": "2025-03-15", "date_to": "2025-03-31"}
-        )
+        resp = client.get("/sales", params={"date_from": "2025-03-15", "date_to": "2025-03-31"})
         assert resp.json()["total"] == 1
 
     def test_pagination(self):

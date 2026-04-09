@@ -97,7 +97,9 @@ def get_summary(
         col = "sold_at" if group_by == "date" else group_by
         groups = []
         for name, sub in df.groupby(col):
-            group_key = name.isoformat() if hasattr(name, "isoformat") else str(name)
+            # При group_by=date ключ может быть date, pd.Timestamp или datetime
+            # Приводим всё к YYYY-MM-DD, чтобы Pydantic-сериализация не ругалась
+            group_key = pd.Timestamp(name).date().isoformat() if group_by == "date" else str(name)
             groups.append(GroupedSummary(group=group_key, metrics=_calc_metrics(sub)))
         logger.info("Summary grouped by '{}': {} groups", group_by, len(groups))
         return {"groups": groups, "overall": None}
@@ -122,9 +124,7 @@ def get_top_products(
         return []
 
     delivered["revenue"] = delivered["price"] * delivered["quantity"]
-    delivered["profit"] = (delivered["price"] - delivered["cost_price"]) * delivered[
-        "quantity"
-    ]
+    delivered["profit"] = (delivered["price"] - delivered["cost_price"]) * delivered["quantity"]
 
     agg = (
         delivered.groupby("product_name")

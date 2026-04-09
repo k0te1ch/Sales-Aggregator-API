@@ -47,8 +47,7 @@ def _row_to_sale(row: pd.Series) -> SaleCreate:
 def _format_validation_error(exc: ValidationError) -> str:
     """Склеить все ошибки Pydantic в одну строку"""
     return "; ".join(
-        f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}"
-        for err in exc.errors()
+        f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in exc.errors()
     )
 
 
@@ -83,9 +82,7 @@ def import_sales_from_csv(db: Session, content: bytes) -> CsvUploadResult:
 
     for row_num, sale in valid_rows:
         if sale.order_id in dup_ids:
-            errors.append(
-                f"Строка {row_num}: order_id '{sale.order_id}' уже существует"
-            )
+            errors.append(f"Строка {row_num}: order_id '{sale.order_id}' уже существует")
 
     logger.info("CSV upload done: loaded={}, errors={}", result.added, len(errors))
     return CsvUploadResult(

@@ -1,10 +1,11 @@
 """Тесты валидации Pydantic-моделей"""
 
-import pytest
 from datetime import date
 
-from models.sale import SaleCreate
+import pytest
+from pydantic import ValidationError
 
+from models.sale import SaleCreate
 
 VALID = {
     "order_id": "ORD-001",
@@ -36,33 +37,33 @@ class TestSaleCreateValidation:
             assert sale.status.value == st
 
     def test_invalid_marketplace_rejected(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "marketplace": "amazon"})
 
     def test_invalid_status_rejected(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "status": "pending"})
 
     def test_price_must_be_positive(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "price": 0})
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "price": -10})
 
     def test_cost_price_must_be_positive(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "cost_price": 0})
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "cost_price": -5})
 
     def test_quantity_must_be_at_least_1(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "quantity": 0})
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "quantity": -1})
 
     def test_sold_at_future_rejected(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "sold_at": "2099-01-01"})
 
     def test_sold_at_today_accepted(self):
@@ -70,9 +71,9 @@ class TestSaleCreateValidation:
         assert sale.sold_at == date.today()
 
     def test_empty_order_id_rejected(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "order_id": ""})
 
     def test_empty_product_name_rejected(self):
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             SaleCreate(**{**VALID, "product_name": ""})
